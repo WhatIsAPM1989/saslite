@@ -389,6 +389,9 @@ def handle_proc_sort(proc: ProcNode, session: Session, reporter: Reporter) -> St
     output_metadata.member_name = out_member.upper()
     output_metadata.row_count = len(sorted_df)
     output_metadata.sort_keys = [str(name) for name in resolved_by]
+    for option in out_options:
+        if "LABEL" in option:
+            output_metadata.label = option["LABEL"]
     out_ds = Dataset(
         name=out_member,
         data=sorted_df,

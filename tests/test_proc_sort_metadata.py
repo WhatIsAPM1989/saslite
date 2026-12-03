@@ -96,6 +96,33 @@ run;
         self.assertEqual(sorted_frame[id_column].tolist(), [1, 2])
         self.assertIsNone(sorted_dataset.metadata.get_variable("SECRET"))
 
+    def test_out_label_sets_or_clears_the_member_label(self) -> None:
+        sas = SasInterpreter()
+        result = sas.execute(
+            """
+data source(label="Input label");
+  id=2; detail=1; output;
+  id=1; detail=2; output;
+run;
+proc sort data=source out=sorted(label="Sorted rows" drop=detail);
+  by id;
+run;
+proc sort data=sorted out=unlabeled(label=" ");
+  by id;
+run;
+"""
+        )
+
+        self.assertTrue(result.success, result.error)
+        source = sas.session.get_dataset("WORK", "SOURCE")
+        sorted_ds = sas.session.get_dataset("WORK", "SORTED")
+        unlabeled = sas.session.get_dataset("WORK", "UNLABELED")
+        self.assertEqual(source.metadata.label, "Input label")
+        self.assertEqual(sorted_ds.metadata.label, "Sorted rows")
+        self.assertEqual(sorted_ds.data.rename(columns=str.upper)["ID"].tolist(), [1, 2])
+        self.assertIsNone(sorted_ds.metadata.get_variable("DETAIL"))
+        self.assertIsNone(unlabeled.metadata.label)
+
 
 if __name__ == "__main__":
     unittest.main()
