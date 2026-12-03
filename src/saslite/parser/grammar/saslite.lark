@@ -382,11 +382,13 @@ sgrender_stmt: "DYNAMIC"i NAME "=" STRING ";"
 proc_sort: "PROC"i "SORT"i (sort_opt)* ";" sort_body ("RUN"i ";")?
 
 sort_opt: "DATA"i "=" dataset_ref
-        | "OUT"i "=" dataset_ref
+        | "OUT"i "=" sort_output_ref
         | "DUPOUT"i "=" dataset_ref
         | "NODUPKEY"i
         | "NODUPRECS"i
         | "FORCE"i
+
+sort_output_ref: qualified_name ("(" (dataset_option | output_dataset_label)* ")")? -> dataset_ref
 
 sort_body: (where_stmt ";")* "BY"i ("DESCENDING"i)? sort_name (("DESCENDING"i)? sort_name)* ";" (where_stmt ";")*
 ?sort_name: NAME
