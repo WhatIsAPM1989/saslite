@@ -24,6 +24,7 @@ class SetNode(Node):
     datasets: list[Any] = field(default_factory=list)
     options: dict[str, Any] = field(default_factory=dict)
     end_var: str = ""
+    nobs_var: str = ""
 
 
 @dataclass

@@ -604,17 +604,17 @@ class SasTransformer(Transformer):
             )
         return DatasetRefNode(name=name.upper(), options=options)
 
+    def set_stmt_option(self, items: list[Any]) -> tuple[str, str]:
+        return str(items[0]).upper(), str(items[-1])
+
     def set_stmt(self, items: list[Any]) -> SetNode:
-        datasets = [item for item in items if item is not None and not isinstance(item, Token)]
-        end_var = ""
-        for index, item in enumerate(items):
-            if isinstance(item, Token) and str(item).upper() == "END":
-                for candidate in items[index + 1:]:
-                    if isinstance(candidate, Token) and str(candidate) not in ("=", ";"):
-                        end_var = str(candidate)
-                        break
-                break
-        return SetNode(datasets=datasets, end_var=end_var)
+        datasets = [item for item in items if isinstance(item, DatasetRefNode)]
+        options = dict(item for item in items if isinstance(item, tuple))
+        return SetNode(
+            datasets=datasets,
+            end_var=options.get("END", ""),
+            nobs_var=options.get("NOBS", ""),
+        )
 
     def merge_stmt(self, items: list[Any]) -> MergeNode:
         datasets = _non_tokens(items)
