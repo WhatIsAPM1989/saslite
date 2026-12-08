@@ -480,7 +480,7 @@ phreg_opt: "DATA"i "=" dataset_ref -> phreg_data_opt
          | NAME ("=" (NAME | NUMBER | STRING))? -> phreg_generic_opt
 
 phreg_stmt: "WHERE"i expr ";" -> phreg_where_stmt
-          | "CLASS"i phreg_class_item+ ";" -> phreg_class_stmt
+          | "CLASS"i phreg_class_item+ ("/" phreg_class_opt+)? ";" -> phreg_class_stmt
           | "MODEL"i NAME "*" NAME "(" in_expr_list? ")" "=" name_list ("/" phreg_model_opt*)? ";" -> phreg_model_stmt
           | "HAZARDRATIO"i STRING? NAME ("/" phreg_hr_opt*)? ";" -> phreg_hazardratio_stmt
           | "STRATA"i name_list ";" -> phreg_strata_stmt

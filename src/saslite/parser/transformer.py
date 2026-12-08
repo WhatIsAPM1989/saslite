@@ -2689,7 +2689,8 @@ class SasTransformer(Transformer):
 
     def phreg_class_stmt(self, items: list[Any]) -> dict[str, Any]:
         classes = [item for item in items if isinstance(item, dict)]
-        return {"action": "class", "classes": classes}
+        global_options = dict(item for item in items if isinstance(item, tuple))
+        return {"action": "class", "classes": classes, "global_options": global_options}
 
     def phreg_model_opt(self, items: list[Any]) -> tuple[str, Any]:
         tokens = [item for item in items if isinstance(item, Token)
