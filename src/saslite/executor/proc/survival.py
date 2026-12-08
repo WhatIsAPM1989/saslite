@@ -856,14 +856,17 @@ def handle_proc_phreg(
     )
     if model is None:
         return StepResult(success=False, error="PROC PHREG requires MODEL statement")
-    class_statement = next(
-        (statement for statement in proc.statements
-         if isinstance(statement, dict) and statement.get("action") == "class"),
-        {"classes": []},
-    )
+    class_statements = [
+        statement for statement in proc.statements
+        if isinstance(statement, dict) and statement.get("action") == "class"
+    ]
+    class_defaults = {}
+    for statement in class_statements:
+        class_defaults.update(statement["global_options"])
     classes = {
-        item["name"]: item.get("options", {})
-        for item in class_statement.get("classes", [])
+        item["name"]: {**class_defaults, **item["options"]}
+        for statement in class_statements
+        for item in statement["classes"]
     }
     strata_statement = next(
         (statement for statement in proc.statements

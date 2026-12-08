@@ -24,7 +24,7 @@ data adtte;
 run;
 ods output HazardRatios=hazard_ratios ParameterEstimates=parameters;
 proc phreg data=adtte;
-  class arm(ref="2");
+  class arm(ref="2") / param=ref ref=first;
   model time*cnsr(1)=arm / ties=efron;
   hazardratio arm / cl=pl diff=ref;
 run;
@@ -45,6 +45,26 @@ ods output close;
         self.assertEqual(parameters["PARAMETER"].tolist(), ["ARM"])
         self.assertAlmostEqual(parameters["ESTIMATE"].iloc[0], 0.3871260935, places=6)
         self.assertTrue(math.isfinite(parameters["PROBCHISQ"].iloc[0]))
+
+        result = sas.execute(
+            """
+ods output HazardRatios=global_reference;
+proc phreg data=adtte;
+  class arm / param=ref ref=first;
+  model time*cnsr(1)=arm / ties=efron;
+  hazardratio arm / diff=ref;
+run;
+ods output close;
+"""
+        )
+        self.assertTrue(result.success, result.error)
+        global_reference = sas.get_dataset("WORK", "GLOBAL_REFERENCE")
+        self.assertEqual(global_reference["DESCRIPTION"].tolist(), ["ARM 2 vs 1"])
+        self.assertAlmostEqual(
+            global_reference["HAZARDRATIO"].iloc[0],
+            1 / hazard["HAZARDRATIO"].iloc[0],
+            places=6,
+        )
 
     def test_numeric_covariate_where_and_strata(self) -> None:
         sas = SasInterpreter()
