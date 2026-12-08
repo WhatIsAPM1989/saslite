@@ -126,7 +126,8 @@ delete_stmt: "DELETE"i
 stop_stmt: "STOP"i
 abort_cancel_stmt: "ABORT"i "CANCEL"i
 
-set_stmt: "SET"i (dataset_ref)+ ("END"i "=" NAME)?
+set_stmt: "SET"i dataset_ref+ set_stmt_option*
+set_stmt_option: ("END"i | "NOBS"i) "=" NAME
 merge_stmt: "MERGE"i (dataset_ref)+
 by_stmt: "BY"i ("DESCENDING"i)? NAME (("DESCENDING"i)? NAME)*
 array_stmt: "ARRAY"i NAME ("[" (NUMBER | "*") "]" | "{" (NUMBER | "*") "}" | "(" (NUMBER | "*") ")")? ("$")? (NUMBER)? (name_list)? ("(" expr_list ")")?

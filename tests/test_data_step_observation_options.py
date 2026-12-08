@@ -34,6 +34,39 @@ run;
         self.assertNotIn("UNUSED", frame.columns)
         self.assertNotIn("CHOSEN", [str(column).upper() for column in frame.columns])
 
+    def test_set_nobs_counts_unfiltered_inputs_and_is_temporary(self) -> None:
+        sas = SasInterpreter()
+        result = sas.execute(
+            """
+data numbers;
+  do id=1 to 3;
+    output;
+  end;
+run;
+data selected;
+  count_before_set=total;
+  set numbers(where=(id>=2)) numbers(where=(id=1)) nobs=total end=last;
+  at_end=last;
+run;
+
+data all_rows;
+  set numbers nobs=total;
+  row_count=total;
+run;
+"""
+        )
+
+        self.assertTrue(result.success, result.error)
+        frame = sas.get_dataset("WORK", "SELECTED").rename(columns=str.upper)
+        self.assertEqual(frame["ID"].tolist(), [2, 3, 1])
+        self.assertEqual(frame["COUNT_BEFORE_SET"].tolist(), [6, 6, 6])
+        self.assertEqual(frame["AT_END"].tolist(), [0, 0, 1])
+        self.assertNotIn("TOTAL", frame.columns)
+
+        all_rows = sas.get_dataset("WORK", "ALL_ROWS").rename(columns=str.upper)
+        self.assertEqual(all_rows["ROW_COUNT"].tolist(), [3, 3, 3])
+        self.assertNotIn("TOTAL", all_rows.columns)
+
     def test_merge_slices_each_input_before_matching_by_values(self) -> None:
         sas = SasInterpreter()
         result = sas.execute(

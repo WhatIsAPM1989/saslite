@@ -109,6 +109,7 @@ class DataStepExecutor:
             input_nodes = [s for s in step.statements if isinstance(s, InputNode)]
             set_length_warnings: list[str] = []
             in_flag_names: set[str] = set()
+            input_counts: dict[str, int] = {}
 
             if input_nodes and input_nodes[0].datalines_data:
                 # INPUT + DATALINES mode: parse rows into an in-memory dataset and
@@ -184,6 +185,7 @@ class DataStepExecutor:
                 set_groups: list[list[Dataset]] = []
                 for set_node in set_nodes:
                     group: list[Dataset] = []
+                    observation_count = 0
                     for ds_ref in set_node.datasets:
                         expanded_refs = self._expand_dataset_prefix_ref(ds_ref)
                         if not expanded_refs:
@@ -201,6 +203,7 @@ class DataStepExecutor:
                                     expanded_ref.libref,
                                     expanded_ref.name,
                                 )
+                                observation_count += len(ds.data)
                                 ds = self._apply_dataset_options(
                                     ds,
                                     expanded_ref.options,
@@ -218,6 +221,10 @@ class DataStepExecutor:
                                     error=f"Dataset {ds_name} does not exist",
                                 )
                     set_groups.append(group)
+                    if set_node.nobs_var:
+                        name = set_node.nobs_var.upper()
+                        input_counts[name] = observation_count
+                        in_flag_names.add(name)
 
                 set_length_warnings = self._set_length_warnings(set_groups)
                 for set_node in set_nodes:
@@ -226,6 +233,10 @@ class DataStepExecutor:
 
             # Build PDV
             pdv = self._build_pdv(step, input_datasets)
+            for name, count in input_counts.items():
+                pdv.ensure_variable(name, dtype="numeric").retained = True
+                pdv.set(name, count)
+                pdv.mark_produced(name)
             pdv.set_input_sources(list(
                 self.session.schema_sources_for(input_ds_names)
                 or input_ds_names
@@ -943,6 +954,7 @@ class DataStepExecutor:
             len(set_nodes) != 1
             or by_vars
             or set_nodes[0].end_var
+            or set_nodes[0].nobs_var
             or step.extra_targets
             or step.target.upper() == "_NULL_"
             or self._has_explicit_output(step.statements)
